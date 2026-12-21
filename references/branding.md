@@ -62,8 +62,8 @@ BAWEJA MEDIA    [tab]    [Document Title]
 
 ### CTA Button (when applicable)
 Green button (BM_PRIMARY background) with white bold text, centered, links to:
-`https://discovery.sannidhyabaweja.com/?ad_source=skill-ad-fatigue-detector`
-Button text is always "Book a Discovery Call →", with the heading "Want Baweja Media to work on your ads with you?" above it. Never mention an audit, anything free, or a strategy call in the CTA.
+`https://sannidhyabaweja.com/go/c/skill-ad-fatigue-detector`
+Button text is always "Book a Discovery Call →", with the heading "Want to work with us?" and the line "We'll understand where your business is right now, where you want to take it, and what it will take. Then we'll tell you straight how working together would look." above it. Never mention an audit, anything free, or a strategy call in the CTA.
 
 ## Component Library (docx-js Helper Functions)
 
