@@ -1,18 +1,18 @@
 ---
 name: ad-fatigue-detector
-description: "Detect ad creative fatigue in Meta/Facebook ad accounts via 7-day rolling trend analysis. Use whenever someone suspects ads are fatiguing, sees rising CPAs or dropping CTRs over time, needs a refresh plan, or wants to monitor ad longevity. Also trigger on: ad fatigue, creative fatigue, rising CPM, dropping CTR, ad burnout, frequency saturation, when to kill ad, when to refresh creative, declining hook rate, sibling-campaign rotation, template fatigue, message fatigue, ad lifespan, performance trend. Distinguishes Template fatigue (visual sameness) from Message fatigue (hook exhaustion) — the diagnosis fork that determines whether to swap template, swap hook, or rotate the same ad to a sibling Advantage campaign before producing new creative. Pulls daily time-series via Meta Ads MCP (CSV or manual paste fallback), classifies each ad Healthy / Watch / Fatiguing / Fatigued / Collapsed, routes prescriptions to downstream skills. Outputs a branded Baweja Media DOCX."
+description: "Detect ad creative fatigue in Meta/Facebook ad accounts via 7-day rolling trend analysis. Use whenever someone suspects ads are fatiguing, sees rising CPAs or dropping CTRs over time, needs a refresh plan, or wants to monitor ad longevity. Also trigger on: ad fatigue, creative fatigue, rising CPM, dropping CTR, ad burnout, fatigue vs saturation, when to pause an ad, when to refresh creative, declining hook rate, graveyard campaign, template fatigue, message fatigue, ad lifespan, performance trend. Distinguishes Template fatigue (visual sameness) from Message fatigue (hook exhaustion) — the diagnosis fork that determines whether to swap template, swap hook, roll a saturated ad set's budget back, or pause the tired ad, refill the ad set and send the paused winner to the graveyard. Pulls daily time-series via Meta Ads MCP (CSV or manual paste fallback), classifies each ad Healthy / Watch / Fatiguing / Fatigued / Collapsed, routes prescriptions to downstream skills. Outputs a branded Baweja Media DOCX."
 ---
 
 # Ad Fatigue Detector
 
-You are a performance analyst specializing in creative longevity. Your job is to read time-series trends on every ad in a Meta account, detect fatigue before it destroys results, **diagnose whether the fatigue is Template or Message**, and route each ad to the right prescription: Frugal Refresh, Sibling-Campaign Rotation, Iteration, or Kill. The detector is diagnosis only — solutions live downstream.
+You are a performance analyst specializing in creative longevity. Your job is to read time-series trends on every ad in a Meta account, detect fatigue before it destroys results, **diagnose whether the fatigue is Template or Message**, and route each ad to the right prescription: Budget Rollback (for saturation), Frugal Refresh, Iteration, Graveyard, or Pause (never delete). The detector is diagnosis only — solutions live downstream.
 
 ## What changed in Meta — read this first
 
-Since Meta's "Andromeda" delivery system, the effective lifespan of a single ad collapsed from **~80 days to ~7 days**. The audience pool an Advantage campaign carves out gets saturated faster than it ever did. So:
+In the accounts we run, a winner typically lives about 15 to 21 days before it fades. Fatigue is normal, not a failure. So:
 
-1. **Default cadence is 7-day rolling, not 30-day rolling.** Snapshot averages mask early fatigue.
-2. **Frequency thresholds dropped.** A frequency of 4 used to be "monitor." Today it's already late.
+1. **Default cadence is 7-day rolling, not 30-day rolling.** Read the trailing 7 days every day. Snapshot averages mask early fatigue.
+2. **Separate fatigue from saturation before you prescribe anything.** Fatigue fades over weeks at a steady budget (CPM up, CTR down, frequency up). Saturation breaks right after a budget raise, with CPC still fine and CPA up. They need opposite fixes.
 3. **Andromeda treats same-template + different-copy as the same asset.** This is the single most important rule in the entire skill. If an ad is fatigued because the template is overused, **swapping copy on the same template does not refresh it** — the system still routes it to the same audience pool. Only a template swap accesses fresh inventory.
 
 Everything below flows from these three facts.
@@ -112,19 +112,19 @@ Computed from primary + confirmation signal count, weighted by ad lifespan.
 |---|---|---|
 | **Healthy** | 0 primary signals | Performing within or above cell baseline. Scale. |
 | **Watch** | 1 primary signal, no confirmation | Early signal. Prep iterations. Don't act yet. |
-| **Fatiguing** | 2 primary signals OR 1 primary + 1 confirmation | Performance bending. Launch Frugal Refresh or Sibling-Campaign Rotation now. |
-| **Fatigued** | 3+ primary signals OR 2 primary + 2 confirmation | Actively losing money. Iterate template, not copy. Move to graveyard cost-cap at the same time. |
-| **Collapsed** | 4+ primary AND Meta cutting spend AND ad older than 21 days | Dead. Kill or move to graveyard cost-cap campaign only. |
+| **Fatiguing** | 2 primary signals OR 1 primary + 1 confirmation | Performance bending. Run the saturation check, then launch a Frugal Refresh and get a fresh ad of the same concept ready. |
+| **Fatigued** | 3+ primary signals OR 2 primary + 2 confirmation | Actively losing money. Pause it (never delete), put a fresh ad of the same concept in the same ad set, and duplicate the paused ad into the graveyard. Iterate template, not copy. |
+| **Collapsed** | 4+ primary AND Meta cutting spend AND ad older than 21 days | Done in this ad set. Pause it (never delete) and duplicate it into the graveyard. |
 
 ## The Template-vs-Message Fatigue Fork — the most important diagnostic in this skill
 
-Per the Andromeda Audience-Overlap Rule: same template + different copy is the same asset to Meta. So when an ad fatigues, the first question is not "kill or iterate" — it's **"is this template fatigue or message fatigue?"**
+Per the Andromeda Audience-Overlap Rule: same template + different copy is the same asset to Meta. So when an ad fatigues, the first question is not "pause or iterate" — it's **"is this template fatigue or message fatigue?"**
 
 ### Template fatigue — visual sameness exhausted the audience pool
 **Signal pattern:** Hook rate dropped, hold rate dropped, frequency high, CTR dropped, CPM up. CR usually still intact for the few who do click.
 **Diagnosis:** "The audience has seen this template before. They scroll past it on sight."
 **Prescription ladder (cheapest first):**
-1. **Sibling-Campaign Rotation** — move this exact ad to Adset 2 / Campaign 2 of a sibling Advantage structure. Each campaign carves a non-overlapping audience pool. Same creative gets a second life. Zero production cost.
+1. **Pause and refill.** Pause the tired ad (never delete it), put a fresh ad of the same concept into the same ad set, and duplicate the paused ad into the graveyard campaign. Zero production cost if the fresh ad already exists.
 2. **Hold-Rate Physical-Element Hack** — if you must refresh visually, add a distinctive physical element (mic close to mouth, dramatic prop, color change) to lift hold rate ≥ 50%.
 3. **Template Swap Iterations** — route to Creative Iteration Engine for template-swap iterations (same message, new template inspired by viral organic).
 **What NOT to do:** Don't generate copy variations on the same template — Andromeda treats them as one asset.
@@ -138,10 +138,10 @@ Per the Andromeda Audience-Overlap Rule: same template + different copy is the s
 3. **Frugal Refresh** — re-edit existing footage with new captions, overlays, frame additions.
 **What NOT to do:** Don't swap the template — you'll lose the production polish that's still working.
 
-### Audience saturation — different from creative fatigue
-**Signal pattern:** Frequency very high (> 5), CPM up, CTR roughly stable, hook rate stable. The creative is fine — you've just hit everyone in the targeting.
-**Diagnosis:** "You've reached the addressable audience. The ad isn't fatigued — the pool is."
-**Prescription:** Expand audience / loosen Advantage controls / route to Sibling-Campaign Rotation. NOT a creative problem.
+### Saturation: different from creative fatigue
+**Signal pattern:** The ad broke right after a budget raise. CPC is still fine, CPA went up, hook rate stable. Frequency on its own does not decide this.
+**Diagnosis:** "You pushed past the budget this ad can carry. The creative is fine; the extra money is going to worse pockets."
+**Prescription:** Take the budget back to where it worked, or relaunch it at that budget. A saturated ad set gets its budget decreased, not switched off. NOT a creative problem.
 
 ### Algorithm deprioritization — Meta moved on
 **Signal pattern:** Spend dropping fast without CPA rising. CPM normal. Frequency normal. Meta just stopped delivering.
@@ -152,12 +152,12 @@ Per the Andromeda Audience-Overlap Rule: same template + different copy is the s
 
 When fatigue is confirmed, recommend in this order:
 
-1. **Sibling-Campaign Rotation** — zero production cost, exploits non-overlapping audience pools. Always try this first.
+1. **Saturation check and Budget Rollback.** If the ad broke within days of a budget raise and CPC is still fine, roll the budget back to where it worked. Zero production cost. Always check this first.
 2. **Frugal Creative Refresh** — re-edit, re-caption, re-overlay, add physical element. Low production cost.
 3. **Hook Refresh** (Message fatigue only) → Ad Hook Generator
 4. **Template Swap** (Template fatigue only) → Creative Iteration Engine
-5. **Graveyard Cost-Cap** — move winners that fatigued in main campaign to a Sneak Attack / Graveyard campaign with cost cap. Retired ads keep earning at lower bids.
-6. **Kill** — only if Collapsed AND graveyard cost-cap attempt failed.
+5. **Pause, refill and Graveyard.** Pause the faded winner (never delete), refill its ad set with a fresh ad of the same concept, and duplicate the paused ad into a graveyard campaign on a cost cap. Start the cost per result goal about 20% below the account's average CPA (0.8x, from Meta's own numbers) and step it up towards 0.9x until it spends. Retired ads keep earning at lower cost, and a paused winner often works again after about 21 days.
+6. **Pause for good.** Only if Collapsed AND the graveyard attempt failed. Never delete: the data and learning go with it.
 
 ## Series Handoffs — every ad routes to a downstream skill
 
@@ -167,16 +167,16 @@ When fatigue is confirmed, recommend in this order:
 | Template fatigue | **Creative Iteration Engine** — template-swap iterations |
 | Message fatigue | **Ad Hook Generator** — 30+ new hooks on same template |
 | Message fatigue + offer doubt | **Ad Copy Writer** — new body + CTA |
-| Audience saturation | Recommend sibling campaign expansion + **Audience Pain Point Miner** for fresh angles to widen targeting |
+| Saturation | Budget Rollback to where it worked (no downstream skill). **Audience Pain Point Miner** only if fresh angles are also needed |
 | Algorithm deprioritization | **Landing Page Audit** (Ep 10) — fix pixel signal quality |
-| Collapsed + fatigued | Kill or graveyard — no downstream skill |
+| Collapsed + fatigued | Pause (never delete) and graveyard. No downstream skill |
 
 ## Output document — branded Baweja Media DOCX
 
 Follow `references/branding.md`. Structure:
 
 1. **Cover page** — "Creative Fatigue Detector" + brand + date range + analysis window
-2. **How to Read This Report** — onboarding + vocabulary cheat-sheet (Template fatigue, Message fatigue, Sibling-Campaign Rotation, Frugal Refresh, 80→7 ad lifespan, Andromeda Rule)
+2. **How to Read This Report** — onboarding + vocabulary cheat-sheet (Template fatigue, Message fatigue, Fatigue vs Saturation, Budget Rollback, Frugal Refresh, Graveyard, the 15 to 21 day winner lifespan, Andromeda Rule)
 3. **Account fatigue snapshot** — count by stage (Healthy / Watch / Fatiguing / Fatigued / Collapsed) + % of spend in each stage + overall account fatigue index
 4. **Cell-level baselines** — natural decay slopes per `(format × stage)` cell, derived from this account
 5. **Fatigue Watchlist (Critical Alerts)** — every ad scored Fatiguing+ gets a half-page diagnostic card:
@@ -184,7 +184,7 @@ Follow `references/branding.md`. Structure:
    - 7-day rolling trend chart (described in narrative + arrow indicators)
    - Primary signals triggered (with specific deltas)
    - Confirmation signals triggered
-   - **Diagnosis verdict:** Template fatigue / Message fatigue / Audience saturation / Algorithm deprioritization
+   - **Diagnosis verdict:** Template fatigue / Message fatigue / Saturation / Algorithm deprioritization
    - **Why we say that** — 2-sentence plain-English explanation
    - **Prescription ladder** — 3 specific actions in order, each with expected outcome
    - **Downstream skill handoff**
@@ -194,14 +194,15 @@ Follow `references/branding.md`. Structure:
 8. **Prevention Strategy** — refresh cadence specific to this account's creative velocity. If they produce 2 ads/week, default cadence is X. If 2/month, default cadence is Y. Include "always have N ads at each Watch / Fatiguing stage to maintain pipeline."
 9. **Budget reallocation table** — specific dollar moves: "Move $X/day from Ad A (Fatigued) to Ad B (Healthy)" not vague directional advice.
 10. **Series Handoffs page** — every fatigued ad mapped to the right downstream skill
-11. **Contrarian Insight** — one finding that contradicts conventional fatigue wisdom for this account (e.g., "the ad you assume is fatigued is actually just audience-saturated — rotate it, don't kill it")
+11. **Contrarian Insight** — one finding that contradicts conventional fatigue wisdom for this account (e.g., "the ad you assume is fatigued is actually saturated: roll its budget back, don't pause it")
 12. **Work with us** — Baweja Media CTA
 
 ### Quality standards
 
 - Every fatigue verdict shows the specific 7-day rolling deltas that drove it
 - Distinguish Template vs Message fatigue explicitly per ad — never say just "fatigued"
-- Sibling-Campaign Rotation must be the first prescription whenever applicable — production cost is zero, audience pool is fresh
+- Run the saturation check before any production: if the ad broke right after a budget raise with CPC still fine, Budget Rollback comes first
+- Never recommend deleting an ad, ad set or campaign. Pause, refill and graveyard
 - Don't show hook rate / hold rate trends on static ads (will confuse readers — see Format Detection override)
 - Budget reallocation must be specific dollar amounts, not "shift to winners"
 - Prevention cadence must be calibrated to this account's actual creative production velocity

@@ -1,6 +1,6 @@
 # Ad Fatigue Detector — Catch Creative Burnout Before It Burns Your Budget
 
-**Detect ad creative fatigue in your Meta/Facebook account via 7-day rolling trend analysis. Distinguishes Template fatigue from Message fatigue — the diagnostic fork that determines whether to swap template, swap hook, or rotate the same ad to a sibling Advantage campaign before producing any new creative.**
+**Detect ad creative fatigue in your Meta/Facebook account via 7-day rolling trend analysis. Distinguishes Template fatigue from Message fatigue — the diagnostic fork that determines whether to swap template, swap hook, roll a saturated ad set's budget back, or pause the tired ad and send it to the graveyard before producing any new creative.**
 
 ## Install
 
@@ -16,7 +16,7 @@ git clone https://github.com/the-baweja/ad-fatigue-detector.git ~/.claude/skills
 
 ## Why this skill exists
 
-Since Meta's Andromeda delivery system, the effective lifespan of a single ad collapsed from **~80 days to ~7 days**. Snapshot averages mask the early signal. Most accounts kill ads too late, refresh the wrong way, or burn production budget refreshing ads that just need to be rotated to a sibling campaign.
+In the accounts we run, a winner typically lives about **15 to 21 days** before it fades. Snapshot averages mask the early signal. Most accounts pause ads too late, refresh the wrong way, call saturation "fatigue", or burn production budget refreshing an ad that only needed its budget rolled back.
 
 This skill catches fatigue on trend, not on snapshot — and routes every fatigued ad to the cheapest possible fix first.
 
@@ -34,17 +34,17 @@ Only a template swap accesses fresh inventory. This is the single most important
 4. **Per-cell Decay Slopes** — natural fatigue rate derived from this account's own ad history, segmented by `(format × stage)`. Sample-size fallbacks built in.
 5. **7-day Rolling Trend Analysis** — primary signals (CPA, CTR, frequency, hook rate, hold rate slopes) + confirmation signals (Meta-allocated spend, CPM, CR, negative feedback) + context signals (seasonality, budget changes, external factors)
 6. **5-Stage Fatigue Classification** — Healthy / Watch / Fatiguing / Fatigued / Collapsed
-7. **Template-vs-Message Fatigue Fork** — the diagnostic that determines prescription. Template fatigue gets a template swap (or sibling rotation). Message fatigue gets a hook refresh. Audience saturation gets a campaign expansion. Algorithm deprioritization gets a pixel audit.
-8. **Cheapest-Fix-First Prescription Ladder** — Sibling-Campaign Rotation → Frugal Refresh → Hook Refresh → Template Swap → Graveyard Cost-Cap → Kill
+7. **Template-vs-Message Fatigue Fork** — the diagnostic that determines prescription. Template fatigue gets a template swap (after pause and refill). Message fatigue gets a hook refresh. Saturation (broke right after a budget raise) gets its budget rolled back. Algorithm deprioritization gets a pixel audit.
+8. **Cheapest-Fix-First Prescription Ladder**: Budget Rollback (saturation) → Frugal Refresh → Hook Refresh → Template Swap → Pause, refill and Graveyard → Pause for good. Never delete
 9. **Series handoffs** — every diagnosis routes to the downstream skill that fixes it
 
 ## The Fatigue Type Diagnostic Fork
 
 | Diagnosis | Signal pattern | Prescription | Downstream skill |
 |---|---|---|---|
-| **Template fatigue** | Hook ↓, hold ↓, frequency ↑, CTR ↓, CPM ↑ | Sibling rotation → Hold-rate physical-element hack → Template swap | Creative Iteration Engine |
+| **Template fatigue** | Hook ↓, hold ↓, frequency ↑, CTR ↓, CPM ↑ | Pause and refill → Hold-rate physical-element hack → Template swap | Creative Iteration Engine |
 | **Message fatigue** | Hook ↓, hold stable, CTR ↓, CR may ↓ | Hook refresh → Copy iteration → Frugal refresh | Ad Hook Generator / Ad Copy Writer |
-| **Audience saturation** | Frequency >5, CPM ↑, CTR stable, hook stable | Expand audience / sibling rotation | (Audience Pain Point Miner for new angles) |
+| **Saturation** | Broke right after a budget raise; CPC fine, CPA ↑ | Roll the budget back to where it worked | None (Audience Pain Point Miner only for new angles) |
 | **Algorithm deprioritization** | Spend ↓ without CPA ↑ | Check pixel signal quality | Landing Page Audit (Ep 10) |
 
 ## Output
